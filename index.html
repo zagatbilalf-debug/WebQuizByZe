@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Genius Challenge — Full Viewport Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <style>
+        #introScreen {
+            position: fixed; inset: 0; z-index: 9999;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            background: #FFE135; overflow: hidden;
+            transition: opacity 0.9s cubic-bezier(0.23, 1, 0.32, 1);
+            will-change: opacity; font-family: 'Poppins', sans-serif;
+        }
+        #introScreen.hide-intro { opacity: 0; pointer-events: none; }
+        .intro-particle { position: absolute; border-radius: 50%; pointer-events: none; z-index: 0; opacity: 0; }
+        .intro-bear-wrapper { position: relative; z-index: 2; margin-bottom: 20px; will-change: transform; }
+        .intro-bear-svg { width: min(200px, 50vw); height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.15)); }
+        .intro-quiz-title { position: relative; z-index: 2; font-size: clamp(28px, 7vw, 52px); font-weight: 800; color: #2C3E2F; letter-spacing: -0.02em; text-align: center; text-shadow: 2px 2px 0 rgba(255,215,0,0.4); opacity: 0; }
+        .intro-quiz-sub { position: relative; z-index: 2; font-size: clamp(0.8rem, 2.5vw, 1rem); font-weight: 500; color: #5a4020; letter-spacing: 2.5px; text-transform: uppercase; text-align: center; opacity: 0; margin-top: 6px; }
+        .intro-dots-row { position: relative; z-index: 2; display: flex; gap: 10px; margin-top: 24px; opacity: 0; }
+        .intro-dot-b { width: 12px; height: 12px; border-radius: 50%; background: #2C3E2F; }
+        #skipIntroBtn { position: absolute; bottom: 28px; right: 28px; background: rgba(44,62,47,0.15); backdrop-filter: blur(8px); border: 1.5px solid rgba(44,62,47,0.3); color: #2C3E2F; font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 0.82rem; letter-spacing: 1px; padding: 8px 20px; border-radius: 60px; cursor: pointer; transition: all 0.25s; z-index: 10; }
+        #skipIntroBtn:hover { background: rgba(44,62,47,0.25); transform: scale(1.03); }
+    </style>
+
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width:100vw; height:100vh; overflow:hidden; font-family:'Poppins',sans-serif; background:#FFE135; }
+        .page { display:none; position:absolute; inset:0; overflow:hidden; }
+        .page.active-page { display:flex; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+        .svg-avatar-char { width:44px; height:44px; display:block; flex-shrink:0; }
+        .svg-avatar-large { width:80px; height:80px; display:block; }
+
+        /* ── Page 1 ── */
+        #page1 { flex-direction:column; align-items:center; justify-content:space-between; padding:0 24px 16px; gap:0; animation:fadeIn .25s ease; overflow:hidden; }
+        .p1-monster-hero { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:0; overflow:hidden; }
+        .p1-header { text-align:center; margin-bottom:20px; }
+        .p1-header .hero-icon { font-size:2.8rem; display:block; margin-bottom:4px; }
+        .p1-header h1 { font-size:clamp(1.4rem,5vw,1.9rem); font-weight:800; color:#2c241a; }
+        .p1-header p { color:#a1581f; font-size:0.85rem; font-weight:500; }
+        .p1-body { display:flex; flex-direction:column; gap:10px; width:100%; max-width:480px; align-items:stretch; flex-shrink:0; }
+        .avatar-col { width:100%; }
+        .col-label { font-weight:600; font-size:0.82rem; color:#3b2a1c; margin-bottom:6px; display:block; }
+        .dropdown-selected { background:white; border:1.5px solid #ffe0b0; border-radius:60px; padding:10px 14px; display:flex; align-items:center; gap:10px; cursor:pointer; transition:.2s; box-shadow:0 4px 10px rgba(0,0,0,.05); }
+        .dropdown-selected:hover { border-color:#FF7A00; background:#fffaf2; }
+        .selected-avatar-preview { background:#fdebd8; width:44px; height:44px; border-radius:40px; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; }
+        .selected-text { flex:1; font-size:0.85rem; font-weight:500; color:#2d241c; }
+        .dropdown-icon { font-size:1rem; color:#FF7A00; }
+        .dropdown-options { background:white; border-radius:24px; margin-top:10px; border:1px solid #ffddb0; box-shadow:0 12px 28px rgba(0,0,0,.1); display:none; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px; z-index:10; }
+        .dropdown-options.show { display:grid; }
+        .avatar-option-item { display:flex; flex-direction:column; align-items:center; background:#fef7ef; border-radius:20px; padding:8px 4px; cursor:pointer; border:2px solid transparent; transition:.1s; }
+        .avatar-option-item .opt-svg { width:38px; height:38px; display:block; }
+        .avatar-option-item p { font-size:0.65rem; font-weight:500; color:#7b5a3e; margin-top:3px; }
+        .avatar-option-item.selected-opt { border-color:#FF7A00; background:#fff1e0; }
+        .form-col { width:100%; }
+        .form-group { margin-bottom:10px; }
+        .form-group label { font-weight:600; font-size:0.82rem; color:#3b2a1c; display:block; margin-bottom:5px; }
+        .form-group input { width:100%; padding:12px 18px; border:1.5px solid #ffe0b0; border-radius:60px; font-size:0.95rem; background:white; font-family:'Poppins',sans-serif; outline:none; transition:.2s; }
+        .form-group input:focus { border-color:#FF7A00; box-shadow:0 0 0 3px rgba(255,122,0,.2); }
+        .error-text { color:#d93c1f; font-size:0.75rem; text-align:center; min-height:18px; margin-bottom:6px; }
+        .btn-primary { background:#FF7A00; border:none; width:100%; padding:14px; font-size:1.1rem; font-weight:700; color:white; border-radius:60px; cursor:pointer; transition:transform .1s,box-shadow .2s; box-shadow:0 6px 14px rgba(255,122,0,.4); }
+        .btn-primary:active { transform:scale(.97); }
+        .p1-footer { margin-top:12px; text-align:center; font-size:0.7rem; color:#ac601e; }
+
+        /* ── Page 2 ── */
+        #page2 { flex-direction:column; padding:14px 20px 10px; gap:0; animation:fadeIn .25s ease; max-width:900px; margin:0 auto; width:100%; justify-content:center; }
+        .quiz-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-shrink:0; }
+        .user-profile-header { display:flex; align-items:center; gap:10px; background:rgba(255,255,240,.7); padding:5px 14px 5px 8px; border-radius:60px; }
+        .user-avatar-small { width:46px; height:46px; border-radius:40px; display:flex; align-items:center; justify-content:center; background:white; overflow:hidden; }
+        .user-info-small h4 { font-size:0.9rem; font-weight:700; color:#2e241a; }
+        .user-info-small p  { font-size:0.65rem; color:#ac7b4a; }
+        .timer-box { background:#2e241a; padding:6px 16px 6px 12px; border-radius:60px; color:#ffdd99; font-weight:700; font-size:1rem; display:inline-flex; align-items:center; gap:8px; }
+        .clock-icon { width:18px; height:18px; border:2.5px solid #ffdd99; border-radius:50%; position:relative; flex-shrink:0; }
+        .clock-icon::before { content:''; position:absolute; width:2px; height:6px; background:#ffdd99; top:2px; left:50%; transform:translateX(-50%); border-radius:2px; }
+        .clock-icon::after { content:''; position:absolute; width:5px; height:2px; background:#ffdd99; top:50%; left:50%; transform:translateY(-50%); border-radius:2px; }
+        .progress-area { margin-bottom:8px; flex-shrink:0; }
+        .progress-meta { display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:4px; }
+        .progress-bar-bg { background:#efdfcf; border-radius:20px; height:8px; overflow:hidden; }
+        .progress-fill { background:#FF7A00; width:0%; height:100%; border-radius:20px; transition:width .3s ease; }
+        .question-text { font-size:clamp(0.95rem,3.5vw,1.25rem); font-weight:700; color:#2e241a; background:rgba(255,255,230,.75); padding:10px 16px; border-radius:32px; margin-bottom:10px; flex-shrink:0; }
+        .options-container { display:flex; flex-direction:column; gap:7px; margin-bottom:10px; flex-shrink:0; }
+        .option { padding:11px 16px; border-radius:12px; font-weight:700; font-size:0.88rem; cursor:pointer; display:flex; align-items:center; gap:12px; border:3px solid transparent; transition:all .15s; }
+        .option-prefix { font-weight:900; font-size:0.95rem; min-width:32px; height:32px; background:rgba(0,0,0,0.13); border-radius:7px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .opt-a { background:#C084FC; color:#3b0764; }
+        .opt-b { background:#FCD34D; color:#78350f; }
+        .opt-c { background:#F472B6; color:#831843; }
+        .opt-d { background:#4ADE80; color:#14532d; }
+        .opt-e { background:#60A5FA; color:#1e3a5f; }
+        .option.selected-option { border:3px solid #1f1f1f; filter:brightness(0.85); transform:scale(1.01); }
+        .soal-panel { flex-shrink:0; margin-bottom:8px; }
+        .soal-grid { display:grid; grid-template-columns:repeat(10,1fr); gap:6px; }
+        .nomor-btn { background:#f0e3d8; border:none; border-radius:30px; padding:7px 0; font-weight:800; font-size:0.78rem; cursor:pointer; text-align:center; transition:.1s; }
+        .nomor-btn.active-soal { background:#FF7A00; color:white; }
+        .nomor-btn.answered    { background:#6fcf97; color:#1f3b2c; }
+        .nomor-btn.unanswered  { background:#eddacb; color:#5f4a38; }
+        .nav-buttons { display:flex; gap:12px; flex-shrink:0; }
+        .btn-secondary { flex:1; background:white; border:none; padding:10px; border-radius:60px; font-weight:700; font-size:0.92rem; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.1); font-family:'Poppins',sans-serif; }
+
+        /* ══════════════════════════════════════
+           PAGE 3 — RESULT (FIXED)
+           Scrollable, semua konten terlihat
+        ══════════════════════════════════════ */
+        #page3 {
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: env(safe-area-inset-top, 0px) 20px env(safe-area-inset-bottom, 0px);
+            padding-top: max(16px, env(safe-area-inset-top, 16px));
+            padding-bottom: max(20px, env(safe-area-inset-bottom, 20px));
+            gap: 0;
+            animation: fadeIn .25s ease;
+            text-align: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Canvas di belakang */
+        #resultCanvas {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Semua konten page3 di atas canvas */
+        #page3 > *:not(#resultCanvas) {
+            position: relative;
+            z-index: 1;
+            flex-shrink: 0;
+        }
+
+        /* Avatar wrapper */
+        .result-avatar-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 8px;
+            margin-bottom: 10px;
+        }
+
+        .result-avatar-big {
+            background: white;
+            width: 90px;
+            height: 90px;
+            border-radius: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 18px rgba(0,0,0,.12);
+            overflow: hidden;
+            padding: 6px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .result-name {
+            font-size: clamp(1.2rem, 5vw, 1.6rem);
+            font-weight: 800;
+            color: #2e241a;
+            margin-bottom: 2px;
+            line-height: 1.2;
+            padding: 0 8px;
+        }
+
+        .result-kelas {
+            font-size: 0.85rem;
+            color: #b1662a;
+            margin-bottom: 10px;
+        }
+
+        .result-box {
+            background: rgba(255,255,240,.88);
+            border-radius: 40px;
+            padding: 12px 32px;
+            min-width: 180px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,.07);
+        }
+
+        .result-score {
+            font-size: clamp(1.8rem, 7vw, 2.4rem);
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .result-score-label {
+            font-size: 0.78rem;
+            color: #7b5a3e;
+            font-weight: 500;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+
+        .stat-badge {
+            background: white;
+            border-radius: 28px;
+            padding: 10px 22px;
+            text-align: center;
+            min-width: 90px;
+            box-shadow: 0 4px 12px rgba(0,0,0,.06);
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #5a3e2c;
+        }
+
+        .stat-badge span {
+            font-size: 1.4rem;
+            font-weight: 800;
+            display: block;
+            color: #2e241a;
+        }
+
+        .commentary {
+            background: rgba(255,255,230,.9);
+            border-radius: 60px;
+            padding: 10px 24px;
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            font-weight: 600;
+            color: #3b2a1a;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.06);
+        }
+
+        #restartQuizBtn {
+            max-width: 320px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        /* Scrollbar styling */
+        #page3::-webkit-scrollbar { width: 0; }
+
+        @media (max-width:620px) { .soal-grid{grid-template-columns:repeat(10,1fr);gap:4px} .nomor-btn{font-size:0.7rem;padding:5px 0} }
+        @media (max-height:640px) { .quiz-header{margin-bottom:6px} .question-text{padding:8px 14px;margin-bottom:7px} .options-container{gap:5px;margin-bottom:7px} .option{padding:7px 14px} .soal-panel{margin-bottom:6px} }
+        @media (max-width:480px) {
+            #page2 { padding:10px 14px 10px; }
+            .quiz-header { margin-bottom:8px; }
+            .options-container { gap:5px; margin-bottom:8px; }
+            .option { padding:9px 12px; }
+            .soal-panel { margin-bottom:6px; }
+            .nav-buttons { padding-bottom:4px; }
+        }
+        @media (min-height:700px) and (max-width:480px) {
+            #page2 { justify-content:center; }
+        }
+
+        /* Viewport kecil — kompreskan page3 lebih lanjut */
+        @media (max-height:600px) {
+            .result-avatar-big { width: 70px; height: 70px; }
+            .result-name { font-size: 1rem; }
+            .result-box { padding: 8px 24px; margin-bottom: 8px; }
+            .stats-row { margin-bottom: 8px; }
+            .commentary { padding: 8px 18px; margin-bottom: 10px; font-size: 0.85rem; }
+        }
+    </style>
+
+    <style>
+        #flipArea { perspective: 800px; }
+        @keyframes flipOut { 0%{transform:rotateY(0deg);opacity:1} 100%{transform:rotateY(-90deg);opacity:0} }
+        @keyframes flipIn  { 0%{transform:rotateY(90deg);opacity:0} 100%{transform:rotateY(0deg);opacity:1} }
+        .flip-out { animation: flipOut 0.22s ease-in forwards; }
+        .flip-in  { animation: flipIn  0.28s ease-out forwards; }
+
+        @keyframes successRingPulse { 0%{transform:scale(0.85);opacity:0.9} 50%{transform:scale(1.18);opacity:0.4} 100%{transform:scale(0.85);opacity:0.9} }
+
+        .success-ring { position:absolute; width:130px; height:130px; border-radius:50%; border:3px solid rgba(255,200,0,0.85); box-shadow:0 0 18px 4px rgba(255,200,0,0.5); animation:successRingPulse 1.4s ease-in-out infinite; pointer-events:none; z-index:1; }
+        .success-ring:nth-child(2) { width:160px; height:160px; border-color:rgba(255,120,0,0.5); animation-delay:0.35s; }
+        .success-ring:nth-child(3) { width:190px; height:190px; border-color:rgba(100,220,80,0.45); animation-delay:0.7s; }
+
+        @keyframes failedShake { 0%,100%{transform:translateX(0)} 15%{transform:translateX(-8px) rotate(-2deg)} 30%{transform:translateX(8px) rotate(2deg)} 45%{transform:translateX(-6px) rotate(-1.5deg)} 60%{transform:translateX(6px) rotate(1.5deg)} 75%{transform:translateX(-3px)} 90%{transform:translateX(3px)} }
+        .failed-shake { animation:failedShake 0.65s ease-in-out; }
+
+        @keyframes failedVignetteFade { 0%{opacity:0} 30%{opacity:1} 100%{opacity:0.55} }
+        #failedVignette { position:fixed; inset:0; background:radial-gradient(ellipse at center, transparent 30%, rgba(80,20,0,0.45) 100%); pointer-events:none; z-index:3; opacity:0; display:none; }
+        #failedVignette.show { display:block; animation:failedVignetteFade 1.2s ease-out forwards; }
+
+        @keyframes statusBadgePop { 0%{transform:translateX(-50%) scale(0) rotate(-15deg);opacity:0} 55%{transform:translateX(-50%) scale(1.15) rotate(4deg);opacity:1} 70%{transform:translateX(-50%) scale(0.95) rotate(-2deg)} 85%{transform:translateX(-50%) scale(1.05) rotate(1deg)} 100%{transform:translateX(-50%) scale(1) rotate(0deg);opacity:1} }
+
+        #resultStatusBadge { position:fixed; top:12px; left:50%; transform:translateX(-50%) scale(0); z-index:10; opacity:0; display:none; font-size:clamp(2.2rem,8vw,3.2rem); filter:drop-shadow(0 4px 12px rgba(0,0,0,0.25)); }
+        #resultStatusBadge.pop { display:block; animation:statusBadgePop 0.7s cubic-bezier(0.34,1.56,0.64,1) 0.15s forwards; }
+
+        @keyframes scoreGlow { 0%,100%{text-shadow:0 0 0 transparent} 50%{text-shadow:0 0 18px rgba(255,180,0,0.8),0 0 32px rgba(255,120,0,0.4)} }
+        .score-success-glow { animation:scoreGlow 2s ease-in-out infinite; color:#B45309 !important; }
+        .score-failed-muted { color:#7a6a5a !important; opacity:0.7; }
+    </style>
+
+    <style>
+        #loadingOverlay {
+            position: fixed; inset: 0; z-index: 8888;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+            background: #FF7A00; opacity: 0; pointer-events: none;
+            transition: opacity 0.32s cubic-bezier(0.4,0,0.2,1);
+            font-family: 'Poppins', sans-serif;
+        }
+        #loadingOverlay.lo-visible { opacity: 1; pointer-events: all; }
+        .lo-orbit-wrap { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+        .lo-orbit-svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: loOrbitSpin 1.6s linear infinite; }
+        @keyframes loOrbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .lo-char-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+        .lo-char-bounce { animation: loCharBounce 0.9s ease-in-out infinite alternate; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.2)); }
+        @keyframes loCharBounce { from { transform: translateY(0px) scale(1); } to { transform: translateY(-7px) scale(1.04); } }
+        .lo-label { font-size: clamp(0.85rem, 3vw, 1rem); font-weight: 700; color: rgba(255,255,255,0.92); letter-spacing: 2px; text-transform: uppercase; }
+        .lo-dots { display: flex; gap: 8px; }
+        .lo-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.85); }
+        .lo-dot:nth-child(1) { animation: loDotPulse 1s ease-in-out 0s    infinite; }
+        .lo-dot:nth-child(2) { animation: loDotPulse 1s ease-in-out 0.18s  infinite; }
+        .lo-dot:nth-child(3) { animation: loDotPulse 1s ease-in-out 0.36s  infinite; }
+        @keyframes loDotPulse { 0%,100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.55); opacity: 1; } }
+        .lo-progress-bar { width: min(220px, 55vw); height: 5px; background: rgba(255,255,255,0.25); border-radius: 10px; overflow: hidden; }
+        .lo-progress-fill { height: 100%; width: 0%; background: white; border-radius: 10px; transition: width 0.08s linear; }
+
+        /* Monster hero page 1 */
+        .p1-monster-svg { width:auto; height:100%; max-height:min(200px,28vh); display:block; margin:0 auto; }
+        @keyframes monsterFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+        @keyframes eyeBlink { 0%,90%,100%{transform:scaleY(1)} 92%,98%{transform:scaleY(0.08)} }
+        .monster-body-wrap { animation: monsterFloat 3s ease-in-out infinite; transform-origin: center bottom; }
+        .monster-eye-l { transform-origin: 78px 108px; animation: eyeBlink 4s ease-in-out infinite; }
+        .monster-eye-r { transform-origin: 122px 108px; animation: eyeBlink 4s ease-in-out 0.15s infinite; }
+        .p1-welcome-text { text-align:center; margin-bottom:10px; flex-shrink:0; }
+        .p1-welcome-text h2 { font-size:clamp(1rem,3.5vw,1.3rem); font-weight:800; color:#2c241a; line-height:1.2; }
+        .p1-welcome-text p { font-size:0.75rem; color:#a1581f; font-weight:500; margin-top:2px; }
+    </style>
+</head>
+<body>
+
+<div id="yt-players" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;pointer-events:none;z-index:-1;">
+    <div id="yt-bgm"></div>
+    <div id="yt-success"></div>
+    <div id="yt-failed"></div>
+</div>
+
+<div id="loadingOverlay">
+    <div class="lo-orbit-wrap" id="loOrbitWrap">
+        <svg class="lo-orbit-svg" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="70" cy="70" r="62" stroke="rgba(255,255,255,0.35)" stroke-width="2.5" stroke-dasharray="8 6" fill="none"/>
+            <path d="M70 8 A62 62 0 0 1 132 70" stroke="white" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.9"/>
+            <circle cx="70" cy="8" r="7" fill="white" opacity="0.95"/>
+        </svg>
+        <div class="lo-char-center">
+            <div class="lo-char-bounce" id="loCharInner"></div>
+        </div>
+    </div>
+    <div class="lo-label" id="loLabel">Memuat...</div>
+    <div class="lo-dots">
+        <div class="lo-dot"></div>
+        <div class="lo-dot"></div>
+        <div class="lo-dot"></div>
+    </div>
+    <div class="lo-progress-bar">
+        <div class="lo-progress-fill" id="loProgressFill"></div>
+    </div>
+</div>
+
+<!-- INTRO SCREEN -->
+<div id="introScreen">
+    <div class="intro-bear-wrapper" id="introBearWrapper">
+        <svg class="intro-bear-svg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g id="intro-kepala-group">
+                <g id="intro-telinga-kiri"><circle cx="58" cy="58" r="22" fill="#F5E6D3"/></g>
+                <g id="intro-telinga-kanan"><circle cx="142" cy="58" r="22" fill="#F5E6D3"/></g>
+                <circle cx="100" cy="110" r="68" fill="#FFFFFF"/>
+                <circle class="intro-bear-eye" cx="72" cy="100" r="8" fill="#1E2A2F"/>
+                <circle class="intro-bear-eye" cx="128" cy="100" r="8" fill="#1E2A2F"/>
+                <ellipse id="intro-hidung" cx="100" cy="126" rx="7" ry="5" fill="#1E2A2F"/>
+                <circle id="intro-pipi-kiri" cx="55" cy="122" r="9" fill="#FFB7B2" fill-opacity="0.85"/>
+                <circle id="intro-pipi-kanan" cx="145" cy="122" r="9" fill="#FFB7B2" fill-opacity="0.85"/>
+                <path d="M92 135 Q100 142 108 135" stroke="#1E2A2F" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            </g>
+        </svg>
+    </div>
+    <div class="intro-quiz-title" id="introTitle">GENIUS CHALLENGE</div>
+    <div class="intro-quiz-sub" id="introSub">Quiz by Ze</div>
+    <div class="intro-dots-row" id="introDotsRow">
+        <div class="intro-dot-b" id="introD1"></div>
+        <div class="intro-dot-b" id="introD2" style="background:#FF7A00;"></div>
+        <div class="intro-dot-b" id="introD3"></div>
+    </div>
+    <button id="skipIntroBtn">SKIP ›</button>
+</div>
+
+<!-- PAGE 1 -->
+<div id="page1" class="page active-page">
+    <div class="p1-monster-hero">
+        <svg class="p1-monster-svg" viewBox="0 0 200 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="monster-body-wrap">
+                <ellipse cx="38" cy="110" rx="18" ry="13" fill="#FF8C00" transform="rotate(-30 38 110)"/>
+                <ellipse cx="162" cy="110" rx="18" ry="13" fill="#FF8C00" transform="rotate(30 162 110)"/>
+                <ellipse cx="72" cy="155" rx="20" ry="12" fill="#E06800"/>
+                <ellipse cx="128" cy="155" rx="20" ry="12" fill="#E06800"/>
+                <ellipse cx="100" cy="112" rx="56" ry="50" fill="#FF9500"/>
+                <ellipse cx="84" cy="90" rx="22" ry="14" fill="#FFB84D" opacity="0.45"/>
+                <ellipse cx="64" cy="62" rx="14" ry="18" fill="#FF9500" transform="rotate(-15 64 62)"/>
+                <ellipse cx="64" cy="58" rx="7" ry="10" fill="#FFB84D" opacity="0.6" transform="rotate(-15 64 58)"/>
+                <ellipse cx="136" cy="62" rx="14" ry="18" fill="#FF9500" transform="rotate(15 136 62)"/>
+                <ellipse cx="136" cy="58" rx="7" ry="10" fill="#FFB84D" opacity="0.6" transform="rotate(15 136 58)"/>
+                <circle cx="100" cy="88" r="46" fill="#FF9500"/>
+                <ellipse cx="86" cy="72" rx="18" ry="12" fill="#FFB84D" opacity="0.4"/>
+                <g class="monster-eye-l">
+                    <circle cx="78" cy="86" r="14" fill="white"/>
+                    <circle cx="80" cy="88" r="8" fill="#1a1a1a"/>
+                    <circle cx="83" cy="84" r="3" fill="white"/>
+                </g>
+                <g class="monster-eye-r">
+                    <circle cx="122" cy="86" r="14" fill="white"/>
+                    <circle cx="120" cy="88" r="8" fill="#1a1a1a"/>
+                    <circle cx="117" cy="84" r="3" fill="white"/>
+                </g>
+                <path d="M66 72 Q78 66 88 70" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" fill="none"/>
+                <path d="M112 70 Q122 66 134 72" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" fill="none"/>
+                <ellipse cx="100" cy="100" rx="6" ry="4" fill="#C85000"/>
+                <path d="M82 110 Q100 126 118 110" stroke="#1a1a1a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <rect x="88" y="110" width="11" height="8" rx="2" fill="white"/>
+                <rect x="101" y="110" width="11" height="8" rx="2" fill="white"/>
+                <ellipse cx="62" cy="104" rx="10" ry="7" fill="#FF6B6B" opacity="0.5"/>
+                <ellipse cx="138" cy="104" rx="10" ry="7" fill="#FF6B6B" opacity="0.5"/>
+                <circle cx="86" cy="128" r="5" fill="#E06800" opacity="0.4"/>
+                <circle cx="100" cy="135" r="4" fill="#E06800" opacity="0.3"/>
+                <circle cx="114" cy="128" r="5" fill="#E06800" opacity="0.4"/>
+            </g>
+        </svg>
+    </div>
+
+    <div class="p1-welcome-text">
+        <h2>Let's Start Quiz!</h2>
+        <p>Isi data di bawah untuk memulai tantangan</p>
+    </div>
+
+    <div class="p1-body">
+        <div class="avatar-col">
+            <span class="col-label">Pilih Karakter Favoritmu</span>
+            <div class="dropdown-selected" id="dropdownSelected">
+                <div class="selected-avatar-preview" id="selectedAvatarEmoji"></div>
+                <span class="selected-text" id="selectedAvatarName">Karakter 1</span>
+                <span class="dropdown-icon">▼</span>
+            </div>
+            <div class="dropdown-options" id="dropdownOptions"></div>
+        </div>
+        <div class="form-col">
+            <div class="form-group">
+                <label>Nama Lengkap</label>
+                <input type="text" id="fullname" placeholder="Masukkan nama lengkap">
+            </div>
+            <div class="form-group">
+                <label>Kelas</label>
+                <input type="text" id="classname" placeholder="Masukkan kelas">
+            </div>
+            <div id="profileError" class="error-text"></div>
+            <button class="btn-primary" id="startQuizBtn">Mulai Quiz</button>
+        </div>
+    </div>
+    <div class="p1-footer">Quiz by Ze</div>
+</div>
+
+<!-- PAGE 2 -->
+<div id="page2" class="page">
+    <div class="quiz-header">
+        <div class="user-profile-header">
+            <div class="user-avatar-small" id="headerAvatar"></div>
+            <div class="user-info-small">
+                <h4 id="headerName">Nama</h4>
+                <p id="headerClass">Kelas</p>
+            </div>
+        </div>
+        <div class="timer-box" id="timerDisplay">
+            <div class="clock-icon"></div>
+            <span id="timerText">30:00</span>
+        </div>
+    </div>
+    <div class="progress-area">
+        <div class="progress-meta">
+            <span id="soalCounter">Soal 1 dari 20</span>
+            <span id="progressPercent">5%</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div id="flipArea">
+        <div id="questionText" class="question-text">Memuat soal...</div>
+        <div id="optionsContainer" class="options-container"></div>
+    </div>
+    <div class="soal-panel">
+        <div class="soal-grid" id="soalGrid"></div>
+    </div>
+    <div class="nav-buttons">
+        <button class="btn-secondary" id="prevBtn"> Kembali</button>
+        <button class="btn-secondary" id="nextBtn">Selanjutnya </button>
+    </div>
+</div>
+
+<!-- PAGE 3 — RESULT -->
+<div id="page3" class="page">
+    <canvas id="resultCanvas"></canvas>
+    <div id="failedVignette"></div>
+    <div id="resultStatusBadge"></div>
+
+    <div class="result-avatar-wrapper">
+        <div id="resultAvatarBig" class="result-avatar-big"></div>
+    </div>
+
+    <div id="resultFullname" class="result-name">Nama</div>
+    <div id="resultKelas" class="result-kelas">Kelas</div>
+
+    <div class="result-box">
+        <div id="totalScore" class="result-score">0</div>
+        <div class="result-score-label">Nilai Akhir</div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-badge"><span id="correctCountStat">0</span>Benar</div>
+        <div class="stat-badge"><span id="wrongCountStat">0</span>Salah</div>
+    </div>
+
+    <!--
+      Possible commentary messages and their meaning:
+        🎉 Sempurna! Kamu jenius!      — Perfect score (pts >= MAX_SCORE)
+        🏆 Lulus! Kerja bagus!         — Passed (pts >= PASS_SCORE)
+        👍 Hampir lulus, terus semangat! — Almost passed (pts >= 40)
+        💪 Belum lulus, coba lagi ya!  — Did not pass (pts < 40)
+      These are set in the finishQuiz() function in the script.
+    -->
+    <div id="commentary" class="commentary">Komentar</div>
+
+    <button class="btn-primary" id="restartQuizBtn"> Ulangi Quiz</button>
+</div>
+
+<!-- YOUTUBE IFrame API -->
+<script>
+var YT_BGM_ID     = 'ldjZKkcu5_k';
+var YT_SUCCESS_ID = 'teUWsONJkk8';
+var YT_FAILED_ID  = '_asNhzXq72w';
+var ytBgm=null,ytSuccess=null,ytFailed=null,ytReady=false,bgmPendingPlay=false;
+var ytScript=document.createElement('script');
+ytScript.src='https://www.youtube.com/iframe_api';
+document.head.appendChild(ytScript);
+function onYouTubeIframeAPIReady(){
+    ytBgm=new YT.Player('yt-bgm',{height:'1',width:'1',videoId:YT_BGM_ID,playerVars:{autoplay:0,loop:1,playlist:YT_BGM_ID,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1},events:{onReady:function(e){ytReady=true;e.target.setVolume(60);if(bgmPendingPlay){e.target.playVideo();bgmPendingPlay=false;}},onStateChange:function(e){if(e.data===YT.PlayerState.ENDED)e.target.playVideo();}}});
+    ytSuccess=new YT.Player('yt-success',{height:'1',width:'1',videoId:YT_SUCCESS_ID,playerVars:{autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1},events:{onReady:function(e){e.target.setVolume(75);}}});
+    ytFailed=new YT.Player('yt-failed',{height:'1',width:'1',videoId:YT_FAILED_ID,playerVars:{autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1},events:{onReady:function(e){e.target.setVolume(75);}}});
+}
+function audioBgmPlay(){if(ytBgm&&ytReady){try{if(ytSuccess)ytSuccess.stopVideo();if(ytFailed)ytFailed.stopVideo();ytBgm.seekTo(0);ytBgm.playVideo();}catch(e){}}else{bgmPendingPlay=true;}}
+function audioBgmStop(){if(ytBgm&&ytReady){try{ytBgm.pauseVideo();}catch(e){}}}
+function audioSuccessPlay(){audioBgmStop();if(ytSuccess){try{ytSuccess.seekTo(0);ytSuccess.playVideo();}catch(e){}}}
+function audioFailedPlay(){audioBgmStop();if(ytFailed){try{ytFailed.seekTo(0);ytFailed.playVideo();}catch(e){}}}
+function audioStopAll(){try{if(ytBgm)ytBgm.pauseVideo();}catch(e){}try{if(ytSuccess)ytSuccess.stopVideo();}catch(e){}try{if(ytFailed)ytFailed.stopVideo();}catch(e){}}
+</script>
+
+<!-- INTRO SCRIPT -->
+<script>
+(function(){
+    const introDiv=document.getElementById('introScreen');
+    const skipBtn=document.getElementById('skipIntroBtn');
+    const INTRO_DURATION=4000;
+    let introActive=true,timeoutId=null;
+    function finishIntro(){
+        if(!introActive)return;
+        introActive=false;
+        if(timeoutId){clearTimeout(timeoutId);timeoutId=null;}
+        introDiv.classList.add('hide-intro');
+        introDiv.addEventListener('transitionend',(e)=>{if(e.propertyName==='opacity')introDiv.style.display='none';},{once:true});
+        setTimeout(()=>{if(introDiv.style.display!=='none')introDiv.style.display='none';},1000);
+        audioBgmPlay();
+    }
+    const tl=gsap.timeline({defaults:{ease:"power2.out"}});
+    tl.fromTo("#introBearWrapper",{scale:1.6},{scale:1,duration:0.75,ease:"elastic.out(1, 0.5)",transformOrigin:"center center"},0);
+    gsap.set(".intro-bear-eye",{opacity:0});
+    tl.fromTo("#intro-telinga-kiri",{rotation:0,transformOrigin:"58px 58px"},{rotation:-7,duration:0.12,ease:"power1.inOut",yoyo:true,repeat:1,transformOrigin:"58px 58px"},"+=0.25");
+    tl.fromTo("#intro-telinga-kanan",{rotation:0,transformOrigin:"142px 58px"},{rotation:7,duration:0.12,ease:"power1.inOut",yoyo:true,repeat:1,transformOrigin:"142px 58px"},"<");
+    tl.to(".intro-bear-eye",{opacity:1,duration:0.18,ease:"power1.out"},"+=0.08");
+    tl.fromTo("#intro-hidung",{scale:1,transformOrigin:"100px 126px"},{scale:1.3,duration:0.16,ease:"back.out(1.2)",yoyo:true,repeat:1,transformOrigin:"100px 126px"},"+=0.05");
+    tl.to(".intro-bear-eye",{duration:0.12,scaleY:0,ease:"power2.inOut",transformOrigin:"center center"}).to(".intro-bear-eye",{duration:0.12,scaleY:1,ease:"power2.inOut",transformOrigin:"center center"});
+    tl.fromTo("#intro-pipi-kiri, #intro-pipi-kanan",{scale:1,transformOrigin:"center"},{scale:1.25,duration:0.2,ease:"elastic.out(0.8)",yoyo:true,repeat:1,transformOrigin:"center"},"+=0.05");
+    tl.fromTo("#intro-kepala-group",{rotation:0,transformOrigin:"100px 110px"},{rotation:5,duration:0.22,ease:"power2.inOut",yoyo:true,repeat:1,transformOrigin:"100px 110px"});
+    tl.fromTo("#introTitle",{opacity:0,y:18},{opacity:1,y:0,duration:0.55,ease:"back.out(0.7)"},"-=0.35");
+    tl.fromTo("#introSub",{opacity:0,y:12},{opacity:1,y:0,duration:0.4,ease:"power2.out"},"-=0.25");
+    tl.fromTo("#introDotsRow",{opacity:0,y:10},{opacity:1,y:0,duration:0.35,ease:"power2.out"},"-=0.1");
+    tl.to("#introD1",{y:-10,duration:0.35,ease:"power1.inOut",yoyo:true,repeat:-1},"+=0.1");
+    tl.to("#introD2",{y:-10,duration:0.35,ease:"power1.inOut",yoyo:true,repeat:-1,delay:0.12},"<");
+    tl.to("#introD3",{y:-10,duration:0.35,ease:"power1.inOut",yoyo:true,repeat:-1,delay:0.24},"<");
+    (function createParticles(){
+        for(let i=0;i<14;i++){
+            const p=document.createElement("div");p.classList.add("intro-particle");
+            const size=Math.random()*9+3;
+            p.style.cssText=`width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,235,100,${Math.random()*0.5+0.2})`;
+            introDiv.appendChild(p);
+            gsap.to(p,{opacity:0.7,duration:0.5+Math.random()*0.5,delay:Math.random()*1,y:-22,x:(Math.random()-0.5)*44,repeat:-1,yoyo:true,ease:"sine.inOut"});
+        }
+    })();
+    timeoutId=setTimeout(finishIntro,INTRO_DURATION);
+    skipBtn.addEventListener('click',(e)=>{e.stopPropagation();finishIntro();});
+    introDiv.addEventListener('click',(e)=>{if(e.target===skipBtn||skipBtn.contains(e.target))return;finishIntro();});
+    setTimeout(()=>{if(introActive)finishIntro();},5500);
+})();
+</script>
+
+<!-- AVATARS + QUIZ SCRIPT -->
+<script>
+const AVATARS=[
+    {id:"char1",name:"Nova",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="30" r="26" fill="#FF7A00"/><circle cx="30" cy="30" r="26" fill="url(#g1)" opacity="0.4"/><defs><radialGradient id="g1" cx="40%" cy="30%"><stop offset="0%" stop-color="#FFD580"/><stop offset="100%" stop-color="#FF7A00" stop-opacity="0"/></radialGradient></defs><polygon points="10,14 4,4 18,10" fill="#FF9933"/><polygon points="50,14 56,4 42,10" fill="#FF9933"/><polygon points="19,22 23,18 27,22 23,26" fill="#1a0a00"/><polygon points="33,22 37,18 41,22 37,26" fill="#1a0a00"/><circle cx="21" cy="20" r="2" fill="white" opacity="0.9"/><circle cx="35" cy="20" r="2" fill="white" opacity="0.9"/><ellipse cx="15" cy="35" rx="6" ry="4" fill="#FF4500" opacity="0.35"/><ellipse cx="45" cy="35" rx="6" ry="4" fill="#FF4500" opacity="0.35"/><path d="M20 38 Q30 48 40 38" stroke="#1a0a00" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>`},
+    {id:"char2",name:"Zeno",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="30,4 52,17 52,43 30,56 8,43 8,17" fill="#3B82F6"/><polygon points="30,4 52,17 52,43 30,56 8,43 8,17" fill="url(#g2)" opacity="0.5"/><defs><radialGradient id="g2" cx="35%" cy="25%"><stop offset="0%" stop-color="#93C5FD"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/></radialGradient></defs><line x1="30" y1="4" x2="30" y2="-2" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/><circle cx="30" cy="-2" r="3" fill="#60A5FA"/><circle cx="21" cy="26" r="7" fill="white"/><circle cx="39" cy="26" r="7" fill="white"/><circle cx="22" cy="26" r="4" fill="#1D4ED8"/><circle cx="40" cy="26" r="4" fill="#1D4ED8"/><circle cx="22" cy="25" r="1.5" fill="white"/><circle cx="40" cy="25" r="1.5" fill="white"/><rect x="22" y="40" width="16" height="3" rx="1.5" fill="#1D4ED8"/></svg>`},
+    {id:"char3",name:"Mimi",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="30" cy="34" rx="22" ry="18" fill="#F9A8D4"/><circle cx="18" cy="26" r="10" fill="#F9A8D4"/><circle cx="42" cy="26" r="10" fill="#F9A8D4"/><circle cx="30" cy="20" r="12" fill="#F9A8D4"/><ellipse cx="22" cy="18" rx="8" ry="5" fill="white" opacity="0.4"/><g transform="translate(19,27)"><polygon points="0,-5 1.5,-1.5 5,-1.5 2.5,1 3.5,5 0,3 -3.5,5 -2.5,1 -5,-1.5 -1.5,-1.5" fill="#BE185D" transform="scale(0.7)"/></g><g transform="translate(41,27)"><polygon points="0,-5 1.5,-1.5 5,-1.5 2.5,1 3.5,5 0,3 -3.5,5 -2.5,1 -5,-1.5 -1.5,-1.5" fill="#BE185D" transform="scale(0.7)"/></g><ellipse cx="14" cy="34" rx="5" ry="3.5" fill="#EC4899" opacity="0.4"/><ellipse cx="46" cy="34" rx="5" ry="3.5" fill="#EC4899" opacity="0.4"/><path d="M23 40 Q30 46 37 40" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="30" cy="39" r="1.5" fill="#BE185D"/></svg>`},
+    {id:"char4",name:"Kubo",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="7" y="7" width="46" height="46" rx="12" fill="#22C55E"/><rect x="7" y="7" width="46" height="46" rx="12" fill="url(#g4)" opacity="0.45"/><defs><radialGradient id="g4" cx="30%" cy="20%"><stop offset="0%" stop-color="#86EFAC"/><stop offset="100%" stop-color="#22C55E" stop-opacity="0"/></radialGradient></defs><ellipse cx="22" cy="9" rx="5" ry="7" fill="#16A34A" transform="rotate(-20,22,9)"/><ellipse cx="38" cy="9" rx="5" ry="7" fill="#16A34A" transform="rotate(20,38,9)"/><line x1="17" y1="22" x2="25" y2="30" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/><line x1="25" y1="22" x2="17" y2="30" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/><line x1="35" y1="22" x2="43" y2="30" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/><line x1="43" y1="22" x2="35" y2="30" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="36" r="5" fill="#16A34A" opacity="0.4"/><circle cx="46" cy="36" r="5" fill="#16A34A" opacity="0.4"/><polyline points="20,42 24,38 28,42 32,38 36,42 40,38" stroke="#14532D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`},
+    {id:"char5",name:"Rina",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="30" cy="32" rx="24" ry="26" fill="#A855F7"/><ellipse cx="30" cy="32" rx="24" ry="26" fill="url(#g5)" opacity="0.45"/><defs><radialGradient id="g5" cx="35%" cy="25%"><stop offset="0%" stop-color="#E879F9"/><stop offset="100%" stop-color="#A855F7" stop-opacity="0"/></radialGradient></defs><polygon points="30,2 32,8 38,6 34,11 40,14 33,14 32,20 30,14 28,20 27,14 20,14 26,11 22,6 28,8" fill="#7C3AED" opacity="0.8"/><path d="M17 28 Q21 24 25 28" stroke="#3B0764" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M35 28 Q39 24 43 28" stroke="#3B0764" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="21" cy="28" r="3.5" fill="#3B0764"/><circle cx="39" cy="28" r="3.5" fill="#3B0764"/><circle cx="22" cy="27" r="1.2" fill="white"/><circle cx="40" cy="27" r="1.2" fill="white"/><circle cx="14" cy="37" r="5" fill="#EC4899" opacity="0.35"/><circle cx="46" cy="37" r="5" fill="#EC4899" opacity="0.35"/><ellipse cx="30" cy="43" rx="5" ry="3" fill="#3B0764" opacity="0.7"/><ellipse cx="30" cy="42" rx="3" ry="1.5" fill="#E879F9" opacity="0.6"/></svg>`},
+    {id:"char6",name:"Doro",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="30,4 56,30 30,56 4,30" fill="#EF4444"/><polygon points="30,4 56,30 30,56 4,30" fill="url(#g6)" opacity="0.4"/><defs><radialGradient id="g6" cx="35%" cy="30%"><stop offset="0%" stop-color="#FCA5A5"/><stop offset="100%" stop-color="#EF4444" stop-opacity="0"/></radialGradient></defs><circle cx="21" cy="28" r="8" fill="white"/><circle cx="39" cy="28" r="8" fill="white"/><circle cx="21" cy="29" r="5" fill="#7F1D1D"/><circle cx="39" cy="29" r="5" fill="#7F1D1D"/><circle cx="22" cy="27" r="2" fill="white"/><circle cx="40" cy="27" r="2" fill="white"/><path d="M14 20 Q21 16 28 20" stroke="#7F1D1D" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M32 20 Q39 16 46 20" stroke="#7F1D1D" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="30" cy="43" rx="5" ry="6" fill="#7F1D1D"/><ellipse cx="30" cy="43" rx="3" ry="4" fill="#FF9999" opacity="0.5"/></svg>`},
+    {id:"char7",name:"Soku",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="30" cy="30" rx="20" ry="26" fill="#0EA5E9"/><ellipse cx="30" cy="30" rx="20" ry="26" fill="url(#g7)" opacity="0.4"/><defs><radialGradient id="g7" cx="35%" cy="25%"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/></radialGradient></defs><polygon points="22,6 30,0 38,6" fill="#0284C7"/><polygon points="14,10 20,4 26,10" fill="#0284C7"/><polygon points="34,10 40,4 46,10" fill="#0284C7"/><rect x="15" y="24" width="12" height="4" rx="2" fill="#0C4A6E"/><rect x="33" y="24" width="12" height="4" rx="2" fill="#0C4A6E"/><rect x="16" y="24.5" width="4" height="1.5" rx="0.75" fill="white" opacity="0.8"/><rect x="34" y="24.5" width="4" height="1.5" rx="0.75" fill="white" opacity="0.8"/><rect x="20" y="39" width="20" height="3.5" rx="1.75" fill="#0C4A6E"/><rect x="22" y="39.5" width="6" height="1.5" rx="0.75" fill="#7DD3FC" opacity="0.7"/></svg>`},
+    {id:"char8",name:"Piko",svg:`<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="12" width="44" height="40" rx="18" fill="#F59E0B"/><rect x="8" y="12" width="44" height="40" rx="18" fill="url(#g8)" opacity="0.45"/><defs><radialGradient id="g8" cx="35%" cy="30%"><stop offset="0%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/></radialGradient></defs><circle cx="16" cy="14" r="7" fill="#D97706"/><circle cx="44" cy="14" r="7" fill="#D97706"/><circle cx="16" cy="14" r="4" fill="#FDE68A" opacity="0.6"/><circle cx="44" cy="14" r="4" fill="#FDE68A" opacity="0.6"/><circle cx="22" cy="30" r="7" fill="#78350F"/><circle cx="38" cy="30" r="7" fill="#78350F"/><circle cx="22" cy="30" r="4" fill="#FDE68A"/><circle cx="38" cy="30" r="4" fill="#FDE68A"/><circle cx="23" cy="29" r="1.5" fill="#78350F"/><circle cx="39" cy="29" r="1.5" fill="#78350F"/><polygon points="11,38 17,38 14,44" fill="#D97706" opacity="0.5"/><polygon points="43,38 49,38 46,44" fill="#D97706" opacity="0.5"/><path d="M18 43 Q30 54 42 43" stroke="#78350F" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg>`}
+];
+
+const dropdownOptionsDiv=document.getElementById('dropdownOptions');
+AVATARS.forEach(av=>{
+    const item=document.createElement('div');
+    item.className='avatar-option-item';
+    item.setAttribute('data-id',av.id);
+    item.innerHTML=`${av.svg}<p>${av.name}</p>`;
+    item.querySelector('svg').classList.add('opt-svg');
+    dropdownOptionsDiv.appendChild(item);
+});
+
+const QUESTIONS=[
+    {text:"Apa kepanjangan dari HTML?",options:["A. High Text Machine Language","B. Hyper Transfer Markup Language","C. Hyper Text Markup Language","D. Hyper Tool Markup Language","E. Home Text Markup Language"],correct:"C"},
+
+    {text:"Tag HTML yang digunakan untuk membuat paragraf adalah...",options:["A. <div>","B. <h1>","C. <span>","D. <p>","E. <br>"],correct:"D"},
+
+    {text:"Tag yang digunakan untuk membuat judul terbesar adalah...",options:["A. <header>","B. <head>","C. <title>","D. <h6>","E. <h1>"],correct:"E"},
+
+    {text:"Tag untuk membuat tautan (link) adalah...",options:["A. <url>","B. <a>","C. <href>","D. <img>","E. <link>"],correct:"B"},
+
+    {text:"Atribut yang digunakan untuk menentukan alamat tujuan link adalah...",options:["A. target","B. alt","C. name","D. src","E. href"],correct:"E"},
+
+    {text:"Tag untuk menampilkan gambar adalah...",options:["A. <image>","B. <photo>","C. <src>","D. <img>","E. <picture>"],correct:"D"},
+
+    {text:"Tag yang digunakan untuk membuat daftar tidak berurutan adalah...",options:["A. <ul>","B. <list>","C. <dl>","D. <ol>","E. <li>"],correct:"A"},
+
+    {text:"Apa kepanjangan dari CSS?",options:["A. Cascading System Sheet","B. Computer Style Sheet","C. Color Style Sheet","D. Creative Style System","E. Cascading Style Sheets"],correct:"E"},
+
+    {text:"CSS digunakan untuk...",options:["A. Membuat database","B. Mengatur tampilan halaman web","C. Membuat sistem operasi","D. Menyimpan data","E. Mengolah data server"],correct:"B"},
+
+    {text:"Penulisan CSS yang benar adalah...",options:["A. body(color:red)","B. body : color=red;","C. body {color:red;}","D. body => color:red;","E. body = color:red;"],correct:"C"},
+
+    {text:"Properti CSS untuk mengubah warna teks adalah...",options:["A. border","B. text-align","C. color","D. font-size","E. background-color"],correct:"C"},
+
+    {text:"Properti CSS untuk mengubah ukuran teks adalah...",options:["A. text-font","B. font-size","C. text-size","D. font-color","E. font-style"],correct:"B"},
+
+    {text:"Properti CSS yang digunakan untuk mengubah warna latar belakang adalah...",options:["A. background","B. fill-color","C. bg-color","D. background-color","E. color"],correct:"D"},
+
+    {text:"Selector CSS untuk memilih elemen dengan id='header' adalah...",options:["A. header","B. @header","C. #header","D. *header","E. .header"],correct:"C"},
+
+    {text:"PHP adalah bahasa pemrograman yang berjalan di...",options:["A. Database","B. Desktop","C. Client-side","D. Server-side","E. Browser saja"],correct:"D"},
+
+    {text:"Tag pembuka PHP yang benar adalah...",options:["A. <php?>","B. <?php","C. <script php>","D. <php>","E. <?"],correct:"B"},
+
+    {text:"Perintah untuk menampilkan teks pada PHP adalah...",options:["A. display","B. write","C. output","D. printline","E. echo"],correct:"E"},
+
+    {text:"Variabel dalam PHP diawali dengan simbol...",options:["A. &","B. $","C. @","D. #","E. %"],correct:"B"},
+
+    {text:"Manakah yang merupakan variabel PHP yang benar?",options:["A. #nama","B. nama$","C. @nama","D. $nama","E. 1nama"],correct:"D"},
+
+    {text:"Fungsi PHP yang digunakan untuk menghitung jumlah karakter dalam string adalah...",options:["A. size()","B. strlen()","C. count()","D. sum()","E. length()"],correct:"B"}
+];
+
+const TOTAL=20,POIN=5,MAX_SCORE=85,PASS_SCORE=68,TIMER_DURATION=1800;
+let currentAvatarId="char1",userName="",userClass="";
+let userAnswers=new Array(TOTAL).fill(null);
+let currentIndex=0,timeLeft=TIMER_DURATION;
+let timerInterval=null,quizActive=false;
+
+function getAvatarById(id){return AVATARS.find(a=>a.id===id)||AVATARS[0];}
+function getAvatarSVG(id,size){
+    const av=getAvatarById(id);
+    const parser=new DOMParser();
+    const doc=parser.parseFromString(av.svg,'image/svg+xml');
+    const svgEl=doc.querySelector('svg');
+    svgEl.style.width=size+'px';svgEl.style.height=size+'px';svgEl.style.display='block';
+    return svgEl.outerHTML;
+}
+
+const dropdownSelected=document.getElementById('dropdownSelected');
+const selectedAvatarEl=document.getElementById('selectedAvatarEmoji');
+const selectedNameEl=document.getElementById('selectedAvatarName');
+
+function selectAvatar(id){
+    currentAvatarId=id;
+    const av=getAvatarById(id);
+    selectedAvatarEl.innerHTML=getAvatarSVG(id,38);
+    selectedNameEl.textContent=av.name;
+    document.querySelectorAll('.avatar-option-item').forEach(item=>{item.classList.toggle('selected-opt',item.getAttribute('data-id')===id);});
+    closeDropdown();
+}
+function closeDropdown(){dropdownOptionsDiv.classList.remove('show');}
+dropdownSelected.addEventListener('click',(e)=>{e.stopPropagation();dropdownOptionsDiv.classList.toggle('show');});
+document.addEventListener('click',(e)=>{if(!dropdownSelected.contains(e.target)&&!dropdownOptionsDiv.contains(e.target))closeDropdown();});
+dropdownOptionsDiv.querySelectorAll('.avatar-option-item').forEach(item=>{item.addEventListener('click',(e)=>{e.stopPropagation();selectAvatar(item.getAttribute('data-id'));});});
+selectAvatar("char1");
+
+function showPage(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active-page'));
+    document.getElementById(id).classList.add('active-page');
+    // Scroll ke atas saat page3 ditampilkan
+    if(id==='page3'){setTimeout(()=>{document.getElementById('page3').scrollTop=0;},50);}
+}
+
+function stopTimer(){clearInterval(timerInterval);timerInterval=null;quizActive=false;}
+function startTimer(){
+    if(timerInterval)stopTimer();
+    quizActive=true;
+    timerInterval=setInterval(()=>{
+        if(!quizActive)return;
+        timeLeft--;updateTimerUI();
+        if(timeLeft<=0){clearInterval(timerInterval);finishQuiz();}
+    },1000);
+}
+function updateTimerUI(){
+    const m=Math.floor(timeLeft/60),s=timeLeft%60;
+    document.getElementById('timerText').innerText=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function renderCurrentQuestion(animate){
+    const q=QUESTIONS[currentIndex];
+    const flipArea=document.getElementById('flipArea');
+    function doRender(){
+        document.getElementById('questionText').innerText=q.text;
+        const container=document.getElementById('optionsContainer');
+        container.innerHTML='';
+        ['A','B','C','D','E'].forEach((l,i)=>{
+            const div=document.createElement('div');
+            div.className=`option opt-${l.toLowerCase()}`;
+            const prefix=document.createElement('span');prefix.className='option-prefix';prefix.textContent=l;
+            const label=document.createElement('span');label.textContent=q.options[i].substring(2).trim();
+            div.appendChild(prefix);div.appendChild(label);
+            if(userAnswers[currentIndex]===l)div.classList.add('selected-option');
+            div.addEventListener('click',()=>{if(!quizActive)return;userAnswers[currentIndex]=l;renderCurrentQuestion(false);updateNomorPanel();updateProgressInfo();});
+            container.appendChild(div);
+        });
+        updateProgressInfo();updateNomorPanel();
+    }
+    if(animate&&flipArea){
+        flipArea.classList.remove('flip-in','flip-out');void flipArea.offsetWidth;flipArea.classList.add('flip-out');
+        setTimeout(()=>{doRender();flipArea.classList.remove('flip-out');void flipArea.offsetWidth;flipArea.classList.add('flip-in');setTimeout(()=>{flipArea.classList.remove('flip-in');},320);},220);
+    } else {doRender();}
+}
+
+function updateProgressInfo(){
+    document.getElementById('soalCounter').innerText=`Soal ${currentIndex+1} dari ${TOTAL}`;
+    const pct=Math.round(((currentIndex+1)/TOTAL)*100);
+    document.getElementById('progressPercent').innerText=`${pct}%`;
+    document.getElementById('progressFill').style.width=`${pct}%`;
+    document.getElementById('nextBtn').innerText=currentIndex===TOTAL-1?'Selesai ':'Selanjutnya ';
+}
+
+function updateNomorPanel(){
+    const grid=document.getElementById('soalGrid');grid.innerHTML='';
+    for(let i=0;i<TOTAL;i++){
+        const btn=document.createElement('button');
+        btn.textContent=i+1;
+        btn.className='nomor-btn '+(userAnswers[i]!==null?'answered':'unanswered');
+        if(i===currentIndex)btn.classList.add('active-soal');
+        btn.addEventListener('click',()=>{if(quizActive){currentIndex=i;renderCurrentQuestion(true);}});
+        grid.appendChild(btn);
+    }
+}
+
+function finishQuiz(){
+    stopTimer();
+    let correct=0;
+    for(let i=0;i<TOTAL;i++)if(userAnswers[i]===QUESTIONS[i].correct)correct++;
+    const pts=correct*POIN;
+    document.getElementById('resultAvatarBig').innerHTML=getAvatarSVG(currentAvatarId,78);
+    document.getElementById('resultFullname').innerText=userName;
+    document.getElementById('resultKelas').innerText=userClass;
+    document.getElementById('totalScore').innerText=pts;
+    document.getElementById('correctCountStat').innerText=correct;
+    document.getElementById('wrongCountStat').innerText=TOTAL-correct;
+    document.getElementById('commentary').innerText=pts>=MAX_SCORE?"Sempurna! Kamu jenius!":pts>=PASS_SCORE?"Lulus! Kerja bagus!":pts>=40?"Hampir lulus, terus semangat!":"Belum lulus, coba lagi ya!";
+    var finalPts=pts;
+    showLoadingScreen("Menghitung Nilai...",1200,()=>{
+        showPage('page3');
+        if(finalPts>=PASS_SCORE){audioSuccessPlay();}else{audioFailedPlay();}
+        const isSuccess=finalPts>=PASS_SCORE;
+        setTimeout(()=>{playResultAnimation(isSuccess,finalPts);},120);
+    });
+}
+
+function initQuiz(){
+    userAnswers.fill(null);currentIndex=0;timeLeft=TIMER_DURATION;updateTimerUI();
+    document.getElementById('headerAvatar').innerHTML=getAvatarSVG(currentAvatarId,40);
+    document.getElementById('headerName').innerText=userName;
+    document.getElementById('headerClass').innerText=userClass;
+    renderCurrentQuestion(false);startTimer();
+}
+
+function validateStart(){
+    const nameVal=document.getElementById('fullname').value.trim();
+    const classVal=document.getElementById('classname').value.trim();
+    if(!nameVal){document.getElementById('profileError').innerText="Nama lengkap wajib diisi!";return;}
+    if(!classVal){document.getElementById('profileError').innerText="Kelas wajib diisi!";return;}
+    document.getElementById('profileError').innerText="";
+    userName=nameVal;userClass=classVal;
+    showLoadingScreen("Menyiapkan Quiz...",1400,()=>{initQuiz();showPage('page2');audioBgmPlay();});
+}
+
+function resetToHome(){
+    stopTimer();
+    document.getElementById('fullname').value="";document.getElementById('classname').value="";
+    selectAvatar("char1");userAnswers.fill(null);currentIndex=0;timeLeft=TIMER_DURATION;
+    document.getElementById('profileError').innerText="";
+    resetResultAnimation();audioStopAll();showPage('page1');
+}
+
+document.getElementById('startQuizBtn').addEventListener('click',validateStart);
+document.getElementById('prevBtn').addEventListener('click',()=>{if(quizActive&&currentIndex>0){currentIndex--;renderCurrentQuestion(true);}});
+document.getElementById('nextBtn').addEventListener('click',()=>{if(!quizActive)return;currentIndex===TOTAL-1?finishQuiz():(currentIndex++,renderCurrentQuestion(true));});
+document.getElementById('restartQuizBtn').addEventListener('click',resetToHome);
+
+showPage('page1');
+</script>
+
+<!-- LOADING SCREEN ENGINE -->
+<script>
+(function(){
+    const overlay=document.getElementById('loadingOverlay');
+    const loChar=document.getElementById('loCharInner');
+    const loLabel=document.getElementById('loLabel');
+    const loProgress=document.getElementById('loProgressFill');
+    let loRafId=null,loStart=null,loDuration=1200,loCallback=null;
+    function syncLoChar(){if(typeof currentAvatarId!=='undefined'){loChar.innerHTML=(typeof getAvatarSVG==='function')?getAvatarSVG(currentAvatarId,72):'';}}
+    function loAnimFrame(ts){
+        if(!loStart)loStart=ts;
+        const elapsed=ts-loStart,progress=Math.min(elapsed/loDuration,1),eased=1-Math.pow(1-progress,2);
+        loProgress.style.width=(eased*100)+'%';
+        if(progress<1){loRafId=requestAnimationFrame(loAnimFrame);}
+        else{
+            overlay.classList.remove('lo-visible');
+            overlay.addEventListener('transitionend',function onEnd(){overlay.removeEventListener('transitionend',onEnd);if(loCallback){loCallback();loCallback=null;}},{once:true});
+            setTimeout(()=>{if(loCallback){loCallback();loCallback=null;}},400);
+        }
+    }
+    window.showLoadingScreen=function(label,duration,cb){
+        cancelAnimationFrame(loRafId);loStart=null;loDuration=duration||1200;loCallback=cb||null;
+        loProgress.style.width='0%';loLabel.textContent=label||'Memuat...';syncLoChar();
+        overlay.classList.add('lo-visible');loRafId=requestAnimationFrame(loAnimFrame);
+    };
+})();
+</script>
+
+<!-- ANIMASI SUCCESS & FAILED -->
+<script>
+(function(){
+    const canvas=document.getElementById('resultCanvas');
+    const ctx=canvas.getContext('2d');
+    const vignette=document.getElementById('failedVignette');
+    const statusBadge=document.getElementById('resultStatusBadge');
+    const scoreEl=document.getElementById('totalScore');
+    const avatarWrapper=document.querySelector('.result-avatar-wrapper');
+    let animFrameId=null,confettiPieces=[],rainDrops=[],successRings=[];
+
+    function resizeCanvas(){
+        const page3=document.getElementById('page3');
+        canvas.width=page3.offsetWidth||window.innerWidth;
+        canvas.height=page3.scrollHeight||window.innerHeight;
+    }
+
+    function resetResultAnimation(){
+        cancelAnimationFrame(animFrameId);ctx.clearRect(0,0,canvas.width,canvas.height);
+        confettiPieces=[];rainDrops=[];
+        successRings.forEach(r=>r.remove());successRings=[];
+        statusBadge.className='';statusBadge.textContent='';statusBadge.style.display='none';
+        vignette.className='';scoreEl.classList.remove('score-success-glow','score-failed-muted');
+    }
+    window.resetResultAnimation=resetResultAnimation;
+
+    const CONFETTI_COLORS=['#FF7A00','#FFD600','#00C853','#2979FF','#E040FB','#FF4081','#00BCD4','#FFAB40','#69F0AE','#FF6D00','#B2FF59','#EA80FC'];
+
+    function drawConfettiPiece(p){
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;
+        const s=p.size;
+        switch(p.shape){
+            case 0:ctx.beginPath();ctx.arc(0,0,s*0.5,0,Math.PI*2);ctx.fill();break;
+            case 1:ctx.fillRect(-s*0.4,-s*0.25,s*0.8,s*0.5);break;
+            case 2:ctx.beginPath();ctx.moveTo(0,-s*0.55);ctx.lineTo(s*0.48,s*0.38);ctx.lineTo(-s*0.48,s*0.38);ctx.closePath();ctx.fill();break;
+            case 3:ctx.beginPath();ctx.moveTo(0,-s*0.55);ctx.lineTo(s*0.35,0);ctx.lineTo(0,s*0.55);ctx.lineTo(-s*0.35,0);ctx.closePath();ctx.fill();break;
+            case 4:ctx.beginPath();for(let i=0;i<5;i++){const outerA=(Math.PI*2*i/5)-Math.PI/2,innerA=outerA+Math.PI/5;if(i===0)ctx.moveTo(Math.cos(outerA)*s*0.5,Math.sin(outerA)*s*0.5);else ctx.lineTo(Math.cos(outerA)*s*0.5,Math.sin(outerA)*s*0.5);ctx.lineTo(Math.cos(innerA)*s*0.22,Math.sin(innerA)*s*0.22);}ctx.closePath();ctx.fill();break;
+        }
+        ctx.restore();
+    }
+
+    function spawnConfettiBurst(){
+        const cx=canvas.width/2;
+        for(let i=0;i<110;i++){const angle=Math.random()*Math.PI*2,speed=3.5+Math.random()*7;confettiPieces.push({x:cx+(Math.random()-0.5)*60,y:canvas.height*0.18+(Math.random()-0.5)*40,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-4,rot:Math.random()*Math.PI*2,vrot:(Math.random()-0.5)*0.22,size:8+Math.random()*12,color:CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)],shape:Math.floor(Math.random()*5),alpha:1,gravity:0.28+Math.random()*0.1,life:1});}
+    }
+    function spawnSideShowers(){
+        for(let side=-1;side<=1;side+=2){for(let i=0;i<30;i++){const angle=side===-1?(-Math.PI*0.1+Math.random()*Math.PI*0.6):(Math.PI*0.5+Math.random()*Math.PI*0.6),speed=4+Math.random()*6;confettiPieces.push({x:side===-1?0:canvas.width,y:canvas.height*0.4,vx:Math.cos(angle)*speed*side,vy:-Math.abs(Math.sin(angle)*speed)-2,rot:Math.random()*Math.PI*2,vrot:(Math.random()-0.5)*0.18,size:7+Math.random()*10,color:CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)],shape:Math.floor(Math.random()*5),alpha:1,gravity:0.22+Math.random()*0.12,life:1});}}
+    }
+    function updateConfetti(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);let alive=false;
+        confettiPieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.vx*=0.994;p.rot+=p.vrot;p.life-=0.008;p.alpha=Math.max(0,p.life);if(p.alpha>0){drawConfettiPiece(p);alive=true;}});
+        return alive;
+    }
+
+    function spawnRainDrops(){
+        for(let i=0;i<55;i++){rainDrops.push({x:Math.random()*canvas.width,y:-20-Math.random()*canvas.height*0.5,vy:1.8+Math.random()*2.5,vx:(Math.random()-0.5)*0.6,size:3+Math.random()*5,rot:Math.random()*Math.PI,vrot:(Math.random()-0.5)*0.05,shape:Math.floor(Math.random()*3),alpha:0.7+Math.random()*0.3,color:`rgba(${100+Math.floor(Math.random()*60)},${80+Math.floor(Math.random()*40)},${60+Math.floor(Math.random()*30)},`,delay:Math.random()*60});}
+    }
+    function drawRainDrop(p){
+        if(p.delay>0){p.delay--;return;}
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=p.alpha*(p.y<0?0:1);
+        ctx.fillStyle=p.color+p.alpha+')';
+        const s=p.size;
+        switch(p.shape){case 0:ctx.beginPath();ctx.arc(0,0,s*0.5,0,Math.PI*2);ctx.fill();break;case 1:ctx.fillRect(-s*0.3,-s*0.5,s*0.6,s);break;case 2:ctx.beginPath();ctx.moveTo(0,-s*0.5);ctx.lineTo(s*0.4,s*0.4);ctx.lineTo(-s*0.4,s*0.4);ctx.closePath();ctx.fill();break;}
+        ctx.restore();
+    }
+    function updateRainDrops(){
+        ctx.clearRect(0,0,canvas.width,canvas.height);let alive=false;
+        rainDrops.forEach(p=>{if(p.delay>0){p.delay--;alive=true;return;}p.y+=p.vy;p.x+=p.vx;p.rot+=p.vrot;drawRainDrop(p);if(p.y<canvas.height+20)alive=true;});
+        return alive;
+    }
+
+    function addSuccessRings(){
+        for(let i=0;i<3;i++){const ring=document.createElement('div');ring.className='success-ring';avatarWrapper.appendChild(ring);successRings.push(ring);}
+    }
+
+    function playResultAnimation(isSuccess,pts){
+        resetResultAnimation();resizeCanvas();
+        if(isSuccess){
+            statusBadge.textContent=pts>=MAX_SCORE?'':'';statusBadge.classList.add('pop');
+            addSuccessRings();scoreEl.classList.add('score-success-glow');
+            spawnConfettiBurst();setTimeout(spawnSideShowers,300);setTimeout(spawnConfettiBurst,600);
+            function loopSuccess(){const alive=updateConfetti();if(alive)animFrameId=requestAnimationFrame(loopSuccess);else ctx.clearRect(0,0,canvas.width,canvas.height);}
+            animFrameId=requestAnimationFrame(loopSuccess);
+        } else {
+            statusBadge.textContent='';statusBadge.classList.add('pop');
+            vignette.classList.add('show');scoreEl.classList.add('score-failed-muted');
+            const avatarBig=document.getElementById('resultAvatarBig');
+            avatarBig.classList.remove('failed-shake');void avatarBig.offsetWidth;avatarBig.classList.add('failed-shake');
+            setTimeout(()=>avatarBig.classList.remove('failed-shake'),700);
+            spawnRainDrops();
+            function loopFailed(){const alive=updateRainDrops();if(alive)animFrameId=requestAnimationFrame(loopFailed);else ctx.clearRect(0,0,canvas.width,canvas.height);}
+            animFrameId=requestAnimationFrame(loopFailed);
+        }
+    }
+    window.playResultAnimation=playResultAnimation;
+    window.resetResultAnimation=resetResultAnimation;
+
+    window.addEventListener('resize',()=>{const p3=document.getElementById('page3');if(p3.classList.contains('active-page'))resizeCanvas();});
+})();
+</script>
+
+</body>
+</html>
